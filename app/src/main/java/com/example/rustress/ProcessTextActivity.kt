@@ -1,3 +1,106 @@
+kotlin
+package com.example.rustress
+
+import android.content.Intent
+import android.graphics.Color
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.Bundle
+import android.speech.tts.TextToSpeech
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StyleSpan
+import android.view.Gravity
+import android.view.Window
+import android.view.WindowManager
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
+import kotlin.concurrent.thread
+
+class ProcessTextActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
+
+    private var tts: TextToSpeech? = null
+    private var currentRawText: String = ""
+    private lateinit var resultTextView: TextView
+
+    companion object {
+        private val cache = ConcurrentHashMap<String, String>()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        supportRequestWindowFeature(Window.FEATURE_NO_TITLE)
+
+        tts = TextToSpeech(this, this)
+
+        val selectedText = intent?.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT)?.toString()
+            ?: "Привет! Выделите любой русский текст, чтобы увидеть ударение."
+        currentRawText = selectedText
+
+        val rootLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(44, 36, 44, 32)
+            setBackgroundColor(Color.WHITE)
+        }
+
+        val titleView = TextView(this).apply {
+            text = "Trọng âm & Phát âm tiếng Nga"
+            textSize = 14f
+            setTextColor(Color.GRAY)
+            setPadding(0, 0, 0, 20)
+        }
+
+        resultTextView = TextView(this).apply {
+            text = "Đang tra trọng âm..."
+            textSize = 23f
+            setTextColor(Color.BLACK)
+            setLineSpacing(14f, 1.15f)
+            setTextIsSelectable(true)
+        }
+
+        val scrollView = ScrollView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            ).apply {
+                bottomMargin = 28
+            }
+            addView(resultTextView)
+        }
+
+        val buttonRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+        }
+
+        val btnSlow = Button(this).apply {
+            text = "Chậm"
+            setOnClickListener { speakRussian(currentRawText, 0.65f) }
+        }
+
+        val btnNormal = Button(this).apply {
+            text = "Đọc"
+            setOnClickListener { speakRussian(currentRawText, 1.0f) }
+        }
+
+        val btnClose = Button(this).apply {
+            text = "Đóng"
+            setOnClickListener { finish() }
+        }
+        
+        buttonRow.addView(btnNormal)
+        buttonRow.addView(btnClose)
+
         rootLayout.addView(titleView)
         rootLayout.addView(scrollView)
         rootLayout.addView(buttonRow)
